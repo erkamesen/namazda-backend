@@ -20,6 +20,10 @@ from apps.users.serializers import (
 
 class AuthViewSet(viewsets.GenericViewSet):
     queryset = User.objects.all()
+    # Declared here so the per-action `throttle_scope=` overrides below are
+    # accepted: `as_view()` rejects any initkwarg that is not already a class
+    # attribute. Actions without an override fall back to this scope.
+    throttle_scope = "auth"
 
     @extend_schema(request=UserRegistrationSerializer, responses=UserSerializer)
     @action(detail=False, methods=["post"], permission_classes=[AllowAny], throttle_scope="auth")
@@ -29,12 +33,21 @@ class AuthViewSet(viewsets.GenericViewSet):
         user = serializer.save()
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(request=UserLoginSerializer, responses=UserLoginSerializer)
+    @extend_schema(request=UserLoginSerializer, responses=UserSerializer)
     @action(detail=False, methods=["post"], permission_classes=[AllowAny], throttle_scope="auth")
     def login(self, request):
         serializer = UserLoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return Response(serializer.validated_data)
+        data = serializer.validated_data
+        # `validate()` hands back the User instance itself, which JSON cannot
+        # encode. Serialize it here so the response is {user, access, refresh}.
+        return Response(
+            {
+                "user": UserSerializer(data["user"]).data,
+                "access": data["access"],
+                "refresh": data["refresh"],
+            }
+        )
 
     @action(detail=False, methods=["post"])
     def logout(self, request):

@@ -56,7 +56,9 @@ class GroupMembership(BaseModel):
         constraints = [
             models.UniqueConstraint(
                 fields=("group", "user"),
-                condition=models.Q(status=Status.ACTIVE),
+                # The literal, not Status.ACTIVE: the nested class is not in
+                # scope inside Meta's body while the outer class is being built.
+                condition=models.Q(status="active"),
                 name="groups_one_active_membership_per_user",
             ),
         ]
