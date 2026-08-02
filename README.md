@@ -4,12 +4,31 @@ Namazda, mahremiyet odakli cami check-in ve kapali arkadas grubu uygulamasi icin
 
 Kurulum:
 
+Postgres 18 + PostGIS gerekir; proje duz bir systemd servisi olarak calisir.
+
+Yerel gelistirme:
+
 ```bash
-cp .env.example .env
-docker compose up --build
-docker compose exec api python manage.py migrate
-docker compose exec api python manage.py seed_dev
+sudo apt-get install -y postgresql-18 postgresql-18-postgis-3 libgdal38 libgeos-c1t64 python3-venv
+sudo -u postgres psql -c "CREATE ROLE namazda LOGIN PASSWORD 'namazda';"
+sudo -u postgres psql -c "CREATE DATABASE namazda OWNER namazda;"
+sudo -u postgres psql -d namazda -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+
+python3 -m venv .venv && .venv/bin/pip install -e .
+cp .env.example .env          # DATABASE_URL ve DJANGO_SECRET_KEY doldurun
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py seed_dev
+.venv/bin/python manage.py runserver
 ```
+
+Sunucuya kurulum (Ubuntu, tek komut):
+
+```bash
+sudo ./deploy/install.sh
+```
+
+`deploy/` altinda systemd unit'i ve nginx server block'u bulunur; ikisi de baska
+bir siteyi etkilemeden yalnizca kendi kaynaklarini ekler.
 
 Test ve kalite:
 

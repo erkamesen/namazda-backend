@@ -1,3 +1,3 @@
 # Development
 
-Yerel gelistirme icin `.env` olusturup Docker Compose ile `api` ve `db` servislerini kaldirin. Bagimliliklar kurulmadan Django komutlari calismaz; bu repo su an iskelet ve uygulama kodunu hazirlar.
+Yerel gelistirme icin Postgres 18 + PostGIS kurun, bir venv olusturup `pip install -e .` calistirin ve `.env` dosyasini doldurun. Adimlar README'de. Proje Docker kullanmaz; hem gelistirmede hem sunucuda duz bir Python surecidir (sunucuda systemd ile yonetilir).
