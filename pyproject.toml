@@ -15,6 +15,14 @@ dependencies = [
   "gunicorn>=22.0,<24.0",
 ]
 
+[tool.setuptools]
+# Install dependencies only. `apps` and `config` are run from the source tree
+# via manage.py, not imported from site-packages, and leaving auto-discovery on
+# makes `pip install .` fail with "Multiple top-level packages discovered in a
+# flat-layout" whenever the source is present — which it is everywhere except
+# the Docker build, where it only works because pyproject.toml is copied first.
+packages = []
+
 [project.optional-dependencies]
 dev = [
   "pytest>=8.3,<9.0",
