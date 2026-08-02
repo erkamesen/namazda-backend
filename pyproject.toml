@@ -1,0 +1,53 @@
+[project]
+name = "namazda-backend"
+version = "0.1.0"
+description = "Namazda backend MVP"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+  "Django>=5.1,<5.3",
+  "djangorestframework>=3.15,<3.17",
+  "djangorestframework-simplejwt>=5.3,<5.5",
+  "drf-spectacular>=0.28,<0.29",
+  "django-filter>=24.2,<25.0",
+  "django-environ>=0.11,<0.13",
+  "psycopg[binary]>=3.2,<3.4",
+  "gunicorn>=22.0,<24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<9.0",
+  "pytest-django>=4.8,<4.10",
+  "factory-boy>=3.3,<3.4",
+  "ruff>=0.6,<0.8",
+]
+gis = [
+  "psycopg[binary]>=3.2,<3.4",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "F",
+  "I",
+  "UP",
+  "B",
+  "DJ",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
