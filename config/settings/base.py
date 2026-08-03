@@ -68,6 +68,12 @@ TEMPLATES = [
     }
 ]
 
+# GeoDjango finds libgeos/libgdal on its own where the loader search path is
+# standard (the Ubuntu server). Homebrew installs them outside it, so a local
+# macOS checkout points at them explicitly through the environment.
+GDAL_LIBRARY_PATH = env("GDAL_LIBRARY_PATH", default=None)
+GEOS_LIBRARY_PATH = env("GEOS_LIBRARY_PATH", default=None)
+
 DATABASES = {"default": env.db("DATABASE_URL", default="sqlite:///db.sqlite3")}
 if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
     SPATIAL_DB_ENGINE = "django.db.backends.sqlite3"
@@ -111,6 +117,9 @@ REST_FRAMEWORK = {
         "user": "600/hour",
         "auth": "10/minute",
         "invite_code": "20/hour",
+        # Qibla, prayer times and the mosque directory are served without a
+        # token, so they cannot live under the tight anonymous default.
+        "public": env("PUBLIC_THROTTLE_RATE", default="120/minute"),
     },
 }
 
@@ -127,6 +136,12 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+# Prayer time convention. Defaults follow Diyanet: 18° fajr, 17° isha and an
+# asr shadow factor of 1.
+PRAYER_TIMES_FAJR_ANGLE = env.float("PRAYER_TIMES_FAJR_ANGLE", default=18.0)
+PRAYER_TIMES_ISHA_ANGLE = env.float("PRAYER_TIMES_ISHA_ANGLE", default=17.0)
+PRAYER_TIMES_ASR_SHADOW_FACTOR = env.float("PRAYER_TIMES_ASR_SHADOW_FACTOR", default=1.0)
 
 CHECKIN_MAX_DISTANCE_METERS = env.int("CHECKIN_MAX_DISTANCE_METERS", default=200)
 CHECKIN_DUPLICATE_WINDOW_MINUTES = env.int("CHECKIN_DUPLICATE_WINDOW_MINUTES", default=120)

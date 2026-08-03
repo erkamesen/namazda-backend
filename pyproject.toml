@@ -33,6 +33,14 @@ dev = [
 gis = [
   "psycopg[binary]>=3.2,<3.4",
 ]
+# macOS convenience only. GeoDjango needs libgeos_c and libgdal at import time;
+# on the Ubuntu server they come from apt, but Homebrew's gdal drags in llvm,
+# gcc and apache-arrow. These wheels ship the same two libraries prebuilt —
+# point GEOS_LIBRARY_PATH/GDAL_LIBRARY_PATH at the copies inside them.
+gis-macos = [
+  "shapely>=2.0,<3.0",
+  "pyogrio>=0.9,<1.0",
+]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"

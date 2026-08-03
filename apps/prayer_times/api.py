@@ -1,37 +1,66 @@
 from __future__ import annotations
 
 import math
-from datetime import date
 
+from django.conf import settings
+from django.utils import timezone as django_timezone
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.prayer_times.providers import FakePrayerTimeProvider
+from apps.common.params import get_date, get_float
+from apps.prayer_times.providers import get_prayer_time_provider
+
+KAABA_LATITUDE = 21.4225
+KAABA_LONGITUDE = 39.8262
 
 
 class DailyPrayerTimesView(APIView):
-    permission_classes = [AllowAny]
+    """Prayer times for a coordinate. Public — usable before signing up."""
 
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "public"
+
+    @extend_schema(parameters=[
+        OpenApiParameter("latitude", float, required=True),
+        OpenApiParameter("longitude", float, required=True),
+        OpenApiParameter("date", str, description="YYYY-MM-DD, defaults to today"),
+        OpenApiParameter("timezone", str, description="IANA name, defaults to the server timezone"),
+    ])
     def get(self, request):
-        provider = FakePrayerTimeProvider()
+        provider = get_prayer_time_provider()
         result = provider.get_daily_times(
-            latitude=float(request.query_params["latitude"]),
-            longitude=float(request.query_params["longitude"]),
-            date=date.fromisoformat(request.query_params["date"]),
-            timezone=request.query_params["timezone"],
+            latitude=get_float(request.query_params, "latitude", minimum=-90, maximum=90),
+            longitude=get_float(request.query_params, "longitude", minimum=-180, maximum=180),
+            date=get_date(request.query_params, "date", default=django_timezone.localdate()),
+            timezone=request.query_params.get("timezone") or settings.TIME_ZONE,
         )
         return Response(result.__dict__)
 
 
 class QiblaView(APIView):
-    permission_classes = [AllowAny]
+    """Great-circle bearing from a coordinate to the Kaaba. Public."""
 
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "public"
+
+    @extend_schema(parameters=[
+        OpenApiParameter("latitude", float, required=True),
+        OpenApiParameter("longitude", float, required=True),
+    ])
     def get(self, request):
-        latitude = math.radians(float(request.query_params["latitude"]))
-        longitude = math.radians(float(request.query_params["longitude"]))
-        kaaba_latitude = math.radians(21.4225)
-        kaaba_longitude = math.radians(39.8262)
+        latitude = math.radians(
+            get_float(request.query_params, "latitude", minimum=-90, maximum=90)
+        )
+        longitude = math.radians(
+            get_float(request.query_params, "longitude", minimum=-180, maximum=180)
+        )
+        kaaba_latitude = math.radians(KAABA_LATITUDE)
+        kaaba_longitude = math.radians(KAABA_LONGITUDE)
         delta = kaaba_longitude - longitude
         x = math.sin(delta)
         y = math.cos(latitude) * math.tan(kaaba_latitude) - math.sin(latitude) * math.cos(delta)
@@ -40,6 +69,6 @@ class QiblaView(APIView):
             {
                 "bearing": round(bearing, 2),
                 "reference": "true_north",
-                "kaaba": {"latitude": 21.4225, "longitude": 39.8262},
+                "kaaba": {"latitude": KAABA_LATITUDE, "longitude": KAABA_LONGITUDE},
             }
         )
